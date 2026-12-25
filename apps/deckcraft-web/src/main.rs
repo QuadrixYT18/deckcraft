@@ -6,14 +6,9 @@
 //!
 //! Differences from the desktop app:
 //! - no TCP control channel (browsers can't listen on sockets);
-//! - File → Open and Insert → Pictures/Audio/Video use the browser file picker; bytes arrive
-//!   asynchronously through `Services::inbox`, applied to the document, slide and operation
-//!   that started the pick (a dismissed picker or a closed document drops the file);
-//! - Save and Export trigger a browser download (or go to the framing page with `?host=parent`);
-//! - dropped files are read asynchronously by `web::WebShell` and delivered through the inbox;
-//! - preferences are not persisted;
-//! - live sessions use the browser's WebSocket and fetch; `#token=` (from the server's join page)
-//!   joins that session at start.
+//! - pickers, saves and drops use the framework's browser services, which read files asynchronously;
+//! - Save and Export reach the framing page through `Files` when hosted, or use browser saves;
+//! - preferences are not persisted.
 //!
 //! URL query flags: `?webgl` forces the WebGL2 backend instead of WebGPU; `?blank` starts with an
 //! empty presentation instead of the sample deck; `?show` starts the slide show.
@@ -28,9 +23,9 @@ mod api;
 #[cfg(target_arch = "wasm32")]
 mod host;
 #[cfg(target_arch = "wasm32")]
-mod live_net;
-#[cfg(target_arch = "wasm32")]
 mod presenter;
+#[cfg(any(target_arch = "wasm32", test))]
+mod query_flag;
 #[cfg(target_arch = "wasm32")]
 mod web;
 

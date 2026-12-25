@@ -36,7 +36,7 @@
 //! - [`fmt`]: fill `{name}` placeholders after a lookup; translators may reorder them.
 
 use std::cell::Cell;
-use std::sync::{LazyLock, OnceLock};
+use std::sync::{Arc, LazyLock, OnceLock};
 
 use craft_i18n::I18n;
 
@@ -46,11 +46,22 @@ include!(concat!(env!("OUT_DIR"), "/craft_i18n.rs"));
 
 /// The embedded catalogs, offering exactly the languages in [`LANGUAGES`]. Built on first use;
 /// a locale is parsed on its first lookup.
-static I18N: LazyLock<I18n> = LazyLock::new(|| {
+static I18N: LazyLock<Arc<I18n>> = LazyLock::new(|| {
     let (i18n, problems) = I18n::new(CRAFT_I18N, &LANGUAGES);
     problems.iter().for_each(|p| log::warn!("interface catalogs: {p}"));
-    i18n
+    Arc::new(i18n)
 });
+
+/// The embedded catalogs for the app's `Host` (`HostBuilder::i18n`): craft-ui shows its own words and the app's
+/// `Word` labels through them, in the language [`host_lang`] gives the host.
+pub fn host_i18n() -> Arc<I18n> {
+    Arc::clone(&I18N)
+}
+
+/// `lang` as the host's catalogs know it (`Host::with_lang`); English for a test fixture's language.
+pub fn host_lang(lang: Lang) -> craft_i18n::Lang {
+    I18N.from_code(lang.code()).unwrap_or(craft_i18n::Lang::EN)
+}
 
 /// The `language` setting that follows the system.
 pub const AUTO: &str = "auto";
@@ -58,8 +69,10 @@ pub const AUTO: &str = "auto";
 /// The languages DeckCraft offers, as lowercase BCP 47 codes (also the `language` setting's value
 /// and the craft-i18n locale), when their catalogs are embedded. English first: it is the source
 /// language and the fallback. German (`de`) is neutral across Germany, Austria and Switzerland:
-/// `de-DE`, `de-AT`, `de_CH.UTF-8` … resolve to it.
-pub static LANGUAGES: [&str; 2] = ["en", "de"];
+/// `de-DE`, `de-AT`, `de_CH.UTF-8` … resolve to it. French (`fr`) likewise for France, Canada,
+/// Belgium and Switzerland: `fr-FR`, `fr-CA`, `fr_BE.UTF-8` …. Spanish (`es`) is one catalog for
+/// Spain and Latin America: `es-ES`, `es-MX`, `es-419`, `es_AR.UTF-8` ….
+pub static LANGUAGES: [&str; 4] = ["en", "de", "fr", "es"];
 
 /// A language the UI can be shown in: English, or an offered language whose catalogs are embedded.
 #[derive(Clone, Copy)]
@@ -87,7 +100,7 @@ impl Lang {
     pub const EN: Lang = Lang { lang: craft_i18n::Lang::EN, catalogs: None };
 
     fn i18n(self) -> &'static I18n {
-        self.catalogs.unwrap_or_else(|| LazyLock::force(&I18N))
+        self.catalogs.unwrap_or_else(|| LazyLock::force(&I18N).as_ref())
     }
 
     pub fn code(self) -> &'static str {
@@ -138,7 +151,7 @@ pub fn lang_from_tag(tag: &str) -> Option<Lang> {
 }
 
 /// The first of the system's preferred languages DeckCraft has, in the user's order: someone
-/// who prefers French, then German, gets German rather than English.
+/// who prefers Italian (not offered), then French, gets French rather than English.
 pub fn first_supported<'a>(tags: impl IntoIterator<Item = &'a str>) -> Option<Lang> {
     tags.into_iter().find_map(lang_from_tag)
 }
@@ -253,6 +266,39 @@ pub fn tn(n: u64, one: &str, other: &str) -> String {
     lang.i18n().trn(lang.lang, n, one, other)
 }
 
+/// A UI message kept as its English template and values (#2110): the English text is what the
+/// control channel and scripts read, and [`Message::shown`] fills the template in the interface
+/// language when the message is drawn, so it also follows a language switch while it shows.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Message {
+    /// A template with `{placeholders}` and their values.
+    Fmt(&'static str, Vec<(&'static str, String)>),
+    /// A count in its plural form: the English `one` and `other` forms, with `{n}`.
+    Count(u64, &'static str, &'static str),
+}
+
+impl Message {
+    /// The message in English, without isolate marks.
+    pub fn english(&self) -> String {
+        match self {
+            Message::Fmt(template, args) => fmt_plain(template, &pairs(args)),
+            Message::Count(n, one, other) => fmt_plain(if *n == 1 { one } else { other }, &[("n", &n.to_string())]),
+        }
+    }
+
+    /// The message in the current language.
+    pub fn shown(&self) -> String {
+        match self {
+            Message::Fmt(template, args) => fmt(t(template), &pairs(args)),
+            Message::Count(n, one, other) => tn(*n, one, other),
+        }
+    }
+}
+
+fn pairs<'a>(args: &'a [(&'static str, String)]) -> Vec<(&'static str, &'a str)> {
+    args.iter().map(|(k, v)| (*k, v.as_str())).collect()
+}
+
 /// A ribbon caption whose line break was saved as a space (a Quick Access Toolbar label such as
 /// `New Slide`, from `New\nSlide`) in the current language, on one line.
 pub fn t_flat(s: &str) -> String {
@@ -316,6 +362,9 @@ pub(crate) fn use_fixture(code: &'static str, source: &'static str) -> Lang {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod labels_tests;
 
 #[cfg(test)]
 mod text_lang_tests {
