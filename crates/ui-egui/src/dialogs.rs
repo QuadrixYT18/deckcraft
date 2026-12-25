@@ -30,6 +30,7 @@ mod header_footer;
 mod hyperlink;
 mod insert_forms;
 mod language;
+mod live;
 mod paragraph;
 mod photo_album;
 /// Preferences drafts and their nested AutoCorrect transaction.
@@ -172,6 +173,7 @@ pub(crate) const FORMS: &[(&str, FormSpec)] = &[
     ("themeColors", FormSpec::new(theme_colors::open, theme_colors::finish, true)),
     ("themeFonts", FormSpec::new(theme_fonts::open, theme_fonts::finish, true)),
     ("photoAlbum", FormSpec { each_pass: Some(photo_album::each_pass), ..FormSpec::new(photo_album::open, photo_album::finish, true) }),
+    ("live", FormSpec { each_pass: Some(live::each_pass), ..FormSpec::new(live::open, live::finish, true) }),
     ("chartData", FormSpec::new(chart_data::open, chart_data::finish, true)),
     ("reuseSlides", FormSpec::new(reuse_slides::open, reuse_slides::finish, true)),
 ];

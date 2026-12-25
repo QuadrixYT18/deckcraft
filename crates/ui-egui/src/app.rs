@@ -159,6 +159,7 @@ impl SlideApp {
             #[cfg(not(target_arch = "wasm32"))]
             opening_jobs,
             dialogs: Default::default(),
+            live: None,
             format_pane: Default::default(),
             anim_pane: Default::default(),
             fill_editor: Default::default(),
@@ -443,6 +444,7 @@ impl SlideApp {
         // AutoRecover writes the app's own folder, also while an agent's input is handled.
         deckcraft_engine::file_access::unconfined(|| self.autosave_if_due(ctx));
         self.tick_media_clock();
+        crate::live::tick(self, ctx);
         self.tick_hidden_show(ctx, web_time::Instant::now());
         // Hidden authored cues can start a voice after the media clock was ticked.
         if self.media.publish_status(&mut self.session) {

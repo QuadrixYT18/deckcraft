@@ -52,6 +52,10 @@ pub(crate) fn review(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             let _ = commands::fire(ui.ctx(), CommandRef::with_params("view.pane", json!({"pane": null})), commands::FireSource::Pointer);
         }
     });
+    // Several people editing at once (desktop and browser): start, join, see the access code.
+    row.group(RibbonGroup::new("review.live", "Live", Icon::Share.id().into()), |ui| {
+        Button::command("live.dialog").icon(Icon::Share.id()).label(tl!("Live Session")).arrangement(Arrangement::Stacked).show(ui);
+    });
     row.group(RibbonGroup::new("review.comments", "Comments", Icon::ShowComments.id().into()), |ui| {
         Button::command(CommandRef::with_params("app.dialog", json!({"id": "comment"})))
             .icon(Icon::NewComment.id())

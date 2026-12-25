@@ -67,6 +67,9 @@ pub fn status_bar(app: &mut SlideApp, ui: &mut Ui) {
     // Only a transient message needs waking to expire; the standing notice stays.
     let expiring = app.fresh_status().is_some();
     let mut open_language = false;
+    // Live session: connection and people; a click opens Review › Live Session.
+    let live_badge = app.live.as_ref().map(crate::live::Live::badge);
+    let mut open_live = false;
     Bar::new(words.status_bar.clone(), BarKind::Status)
         .trailing(|ui, _| {
             let env = Env::of(ui);
@@ -82,6 +85,16 @@ pub fn status_bar(app: &mut SlideApp, ui: &mut Ui) {
                 |ui| Link::new(language.clone()).shade(Shade::Muted).tooltip(words.language.clone()).show(ui),
             );
             open_language |= link.clicked();
+            if let Some((badge, ok)) = &live_badge {
+                let live = with_env(
+                    ui,
+                    |scope| {
+                        scope.values.set(LinkLook::Plain);
+                    },
+                    |ui| Link::new(format!("\u{25cf} {badge}")).shade(if *ok { Shade::Normal } else { Shade::Muted }).tooltip(tl!("Live Session")).show(ui),
+                );
+                open_live |= live.clicked();
+            }
             if let Some(message) = &message {
                 StatusMessage::new(tl!(message).to_owned()).tone(Tone::Accent).show(ui);
                 if expiring {
@@ -91,6 +104,9 @@ pub fn status_bar(app: &mut SlideApp, ui: &mut Ui) {
         });
     if open_language {
         app.open_dialog("language", json!({}));
+    }
+    if open_live {
+        app.open_dialog("live", json!({}));
     }
     // On macOS the empty status bar moves the window, as the title bar does. egui gives a drag to the top widget that
     // senses one, so a surface over the whole bar would take the zoom slider's drag, and one under the bar is covered

@@ -27,6 +27,8 @@ mod display;
 #[cfg(any(target_os = "macos", test))]
 mod install_location;
 mod launch_profile;
+mod live_net;
+mod local_server;
 mod nightly_session;
 mod platform_dir;
 mod process_identity;
@@ -474,6 +476,8 @@ fn main() -> eframe::Result {
                 }
             }
             let mut app = SlideApp::new(ctx, platform)?;
+            // Live sessions (Review › Live Session): the network, and the bundled server it starts.
+            app.services.live_net = Some(Box::new(live_net::NativeNet::new(None)));
             // A nightly and a run without preferences let no agents into the window.
             if !nightly && let Location::Dir(dir) = &settings_location {
                 app.with_agents(agents_link(ctx, dir.clone(), control.port.is_some(), listening.as_ref()));

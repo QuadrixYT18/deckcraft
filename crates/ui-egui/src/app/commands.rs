@@ -294,6 +294,20 @@ impl SlideApp {
                 #[cfg(target_arch = "wasm32")]
                 return Err("updates are handled by the browser: reload the page".into());
             }
+            "live.dialog" => self.open_dialog("live", p.clone()),
+            "live.start" | "live.join" => {
+                let server = p.get("server").and_then(Value::as_str).ok_or("missing `server`")?;
+                let name = p.get("name").and_then(Value::as_str).unwrap_or(self.session.prefs.author.as_str()).to_string();
+                if id == "live.start" {
+                    crate::live::start(self, server, &name)?;
+                } else {
+                    let code = p.get("code").and_then(Value::as_str).ok_or("missing `code`")?;
+                    crate::live::join(self, server, &name, code)?;
+                }
+                return Ok(json!({"started": true}));
+            }
+            "live.leave" => crate::live::leave(self),
+            "live.status" => return Ok(crate::live::status_json(self)),
             "app.palette" => {
                 if !self.palette_open {
                     self.palette_state = Default::default();

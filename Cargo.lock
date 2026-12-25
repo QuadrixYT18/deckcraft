@@ -2812,7 +2812,6 @@ dependencies = [
  "egui_kittest",
  "log",
  "memory-stats",
- "qrcode",
  "serde",
  "serde_json",
  "skrifa 0.47.0",

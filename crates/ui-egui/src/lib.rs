@@ -32,6 +32,7 @@ pub mod doc_window;
 pub mod eyedropper;
 pub mod flavor;
 pub mod i18n;
+pub mod live;
 pub mod icons;
 pub mod media;
 pub mod menus;
@@ -176,6 +177,8 @@ pub struct SlideApp {
     opening_jobs: opening::OpeningJobs,
     /// Dialog requests and their active operations.
     pub(crate) dialogs: dialogs::DialogState,
+    /// A live session (Review › Live Session): other people editing the same presentation.
+    pub live: Option<live::Live>,
     /// Format pane's transient expansion and focus state.
     pub format_pane: panels::format_shape::FormatPaneState,
     /// Animation pane's transient selection and focus state.
@@ -305,6 +308,8 @@ mod host_save_tests;
 mod huge_deck_tests;
 #[cfg(test)]
 mod ime_tests;
+#[cfg(test)]
+mod live_tests;
 #[cfg(test)]
 mod inbox_tests;
 #[cfg(test)]
